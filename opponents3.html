@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Соперники</title>
+<style>
+  :root{
+    --bg:#f0ede8; --card:#faf8f4; --ink:#2e2e2e; --muted:#7a7670;
+    --line:#e2ddd5; --accent:#6b8ba4; --accent-ink:#fff;
+    --danger:#a8746b; --chip:#e8e4dd; --chip-ink:#4a4742;
+    --radius:11px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  input,select,textarea,button{font:inherit;color:inherit}
+  button{cursor:pointer}
+
+  header.top{position:sticky;top:0;z-index:10;background:var(--bg);
+    border-bottom:1px solid var(--line);padding:14px 16px}
+  .top-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .btn{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:9px 14px;color:var(--ink);transition:border-color .15s}
+  .btn:hover{border-color:#c9c3b8}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{border-color:#5a7a93}
+  .btn.danger{color:var(--danger)}
+  .btn.small{padding:6px 10px;font-size:14px}
+
+  .toolbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .toolbar > *{min-width:0}
+  .search{flex:1 1 220px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:9px 12px}
+  .toolbar select{background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:9px 10px;min-width:140px}
+
+  main{padding:16px;max-width:860px;margin:0 auto}
+  .stat{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .group-title{font-size:12px;font-weight:600;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px;
+    padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .group-title:first-child{margin-top:4px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:10px}
+  .card-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .card-name{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .card-rating{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;
+    background:var(--chip);color:var(--chip-ink);border-radius:6px;padding:3px 10px;font-size:14px}
+  .card-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+  .meta-item{display:inline-flex;align-items:center;gap:4px}
+  .meta-item b{color:var(--ink);font-weight:500}
+  .meta-item.empty{opacity:.55}
+  .card-openings{margin-top:8px;font-size:14px}
+  .opening-line{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
+  .opening-label{color:var(--muted);min-width:72px;flex-shrink:0}
+  .tags{display:flex;gap:5px;flex-wrap:wrap}
+  .tag{background:var(--chip);color:var(--chip-ink);border-radius:14px;
+    padding:2px 10px;font-size:13px}
+  .card-notes{white-space:pre-wrap;margin-top:10px;padding-top:10px;
+    border-top:1px dashed var(--line);font-size:14.5px;color:#3a3a3a}
+  .card-actions{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+
+  .empty-state{background:var(--card);border:1px dashed var(--line);
+    border-radius:var(--radius);padding:32px 20px;text-align:center;color:var(--muted)}
+
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(30,28,25,.45);
+    display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto}
+  .sheet{background:var(--card);border-radius:14px;width:100%;max-width:640px;
+    padding:18px;margin:auto;border:1px solid var(--line)}
+  .sheet h3{margin:0 0 14px;font-size:18px;font-weight:600}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  .field input,.field select,.field textarea{width:100%;background:var(--bg);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;color:var(--ink)}
+  .field textarea{resize:vertical;min-height:110px;font-family:inherit}
+  .field input:focus,.field select:focus,.field textarea:focus{
+    outline:none;border-color:var(--accent)}
+  .two{display:flex;gap:10px}
+  .two > .field{flex:1}
+  .three{display:flex;gap:10px}
+  .three > .field{flex:1}
+
+  .tag-input-wrap{background:var(--bg);border:1px solid var(--line);border-radius:9px;
+    padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:42px}
+  .tag-input-wrap:focus-within{border-color:var(--accent)}
+  .tag-editable{background:var(--accent);color:var(--accent-ink);border-radius:14px;
+    padding:3px 8px 3px 10px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+  .tag-editable button{background:none;border:none;color:var(--accent-ink);
+    padding:0;margin:0;font-size:16px;line-height:1;opacity:.85;cursor:pointer}
+  .tag-editable button:hover{opacity:1}
+  .tag-input{border:none;background:transparent;flex:1;min-width:120px;
+    padding:4px 2px;font-size:14px;color:var(--ink)}
+  .tag-input:focus{outline:none}
+  .tag-hint{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .tour-list{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+  .tour-item{display:flex;align-items:center;gap:8px;padding:8px 10px;
+    background:var(--bg);border:1px solid var(--line);border-radius:9px}
+  .tour-item input{flex:1;background:transparent;border:none;padding:0;font-size:15px}
+  .tour-item input:focus{outline:none}
+  .tour-empty{color:var(--muted);font-size:14px;text-align:center;padding:16px}
+
+  .sheet-actions{display:flex;gap:8px;justify-content:flex-end;
+    padding-top:14px;border-top:1px solid var(--line);margin-top:16px}
+  .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+  #ioText{min-height:180px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+  @media (max-width:520px){
+    .two,.three{flex-direction:column;gap:0}
+    .card-rating{margin-left:0;margin-top:4px}
+    .card-head{flex-direction:column;align-items:flex-start;gap:4px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <h1>Соперники</h1>
+    <button class="btn primary" id="btnAdd">+ Карточка</button>
+    <button class="btn" id="btnTournaments">Турниры</button>
+    <button class="btn" id="btnData">Данные</button>
+  </div>
+  <div class="toolbar">
+    <input class="search" id="q" type="search" placeholder="Поиск: имя, регион, дебют, заметки…">
+    <select id="fTournament" title="Фильтр по турниру"></select>
+    <select id="sort" title="Сортировка"></select>
+  </div>
+</header>
+
+<main>
+  <div class="stat" id="stat"></div>
+  <div id="list"></div>
+</main>
+
+<div class="modal" id="editModal" hidden>
+  <form class="sheet" id="editForm">
+    <h3 id="editTitle">Новая карточка</h3>
+    <div class="two">
+      <div class="field"><label for="lastName">Фамилия *</label><input id="lastName" required autocomplete="off"></div>
+      <div class="field"><label for="firstName">Имя</label><input id="firstName" autocomplete="off"></div>
+    </div>
+    <div class="three">
+      <div class="field"><label for="region">Регион</label><input id="region" list="dlRegions" autocomplete="off"></div>
+      <div class="field"><label for="rating">Рейтинг</label><input id="rating" type="number" min="0" max="4000" step="1" inputmode="numeric" placeholder="1450"></div>
+      <div class="field">
+        <label for="tournament">Турнир</label>
+        <div style="display:flex;gap:6px">
+          <select id="tournament" style="flex:1"></select>
+          <button type="button" class="btn small" id="btnNewTourFromCard" title="Создать турнир">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="three">
+      <div class="field"><label for="place">Место</label><input id="place" type="number" min="1" step="1" inputmode="numeric" placeholder="3"></div>
+      <div class="field"><label for="points">Очки</label><input id="points" type="number" min="0" step="0.5" inputmode="decimal" placeholder="6.5"></div>
+      <div class="field" style="visibility:hidden"><label>—</label><div></div></div>
+    </div>
+    <div class="field">
+      <label>Дебюты за белых</label>
+      <div class="tag-input-wrap" id="wrapWhite"><input class="tag-input" id="inWhite" autocomplete="off" placeholder="Введите и нажмите Enter или запятую"></div>
+      <div class="tag-hint">Несколько дебютов — через Enter. Крестик — удалить.</div>
+    </div>
+    <div class="field">
+      <label>Дебюты за чёрных</label>
+      <div class="tag-input-wrap" id="wrapBlack"><input class="tag-input" id="inBlack" autocomplete="off" placeholder="Введите и нажмите Enter или запятую"></div>
+    </div>
+    <div class="field"><label for="notes">Заметки тренера</label><textarea id="notes" placeholder="Стиль, типичные ошибки, план на партию…"></textarea></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="btnCancel">Отмена</button>
+      <button type="submit" class="btn primary">Сохранить</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="tourModal" hidden>
+  <div class="sheet">
+    <h3>Турниры</h3>
+    <p class="hint">Создавайте, переименовывайте, удаляйте турниры. При удалении турнира карточки остаются без привязки.</p>
+    <div class="tour-list" id="tourList"></div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input id="newTourName" class="search" style="flex:1" placeholder="Название нового турнира" autocomplete="off">
+      <button class="btn primary" id="btnAddTour">Добавить</button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" id="btnTourClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="dataModal" hidden>
+  <div class="sheet">
+    <h3>Данные и бэкап</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnDownload">Скачать JSON</button>
+      <button class="btn" id="btnCopy">Копировать</button>
+      <button class="btn" id="btnPickFile">Загрузить из файла</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Поле ниже — текущая база. Чтобы восстановить: вставьте JSON и нажмите «Применить» (предыдущая база сохранится как резервная копия).</p>
+    <textarea id="ioText" spellcheck="false"></textarea>
+    <div class="sheet-actions">
+      <button class="btn" id="btnDataClose">Закрыть</button>
+      <button class="btn primary" id="btnApply">Применить JSON</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="dlRegions"></datalist>
+<datalist id="dlOpenings"></datalist>
+
+<script>
+"use strict";
+
+const KEY_V1       = "opponents.v1";
+const KEY_V1_BACKUP= "opponents.v1.backup";
+const KEY_V2       = "opponents.v2";
+const KEY_V2_BACKUP= "opponents.v2.backup";
+const KEY_V3       = "opponents.v3";
+const KEY_UI       = "opponents.ui.v3";
+
+const coll = new Intl.Collator("ru", {sensitivity:"base", numeric:true});
+const $ = id => document.getElementById(id);
+
+let cards = [];
+let tournaments = [];
+let ui = {sort:"name-asc", q:"", tournamentId:""};
+let editingId = null;
+let editingWhite = [];
+let editingBlack = [];
+
+function uid(){
+  return (crypto.randomUUID ? crypto.randomUUID()
+        : "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10));
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, m =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function fullName(c){ return (c.lastName + " " + c.firstName).trim(); }
+
+function normCard(c){
+  const r = (c.rating === "" || c.rating === null || c.rating === undefined) ? null : Number(c.rating);
+  const p = (c.place  === "" || c.place  === null || c.place  === undefined) ? null : Number(c.place);
+  const o = (c.points === "" || c.points === null || c.points === undefined) ? null : Number(c.points);
+  const op = c.openings || {};
+  const white = Array.isArray(op.white) ? op.white.filter(Boolean).map(String) : [];
+  const black = Array.isArray(op.black) ? op.black.filter(Boolean).map(String) : [];
+  return {
+    id: String(c.id || uid()),
+    lastName: String(c.lastName || "").trim(),
+    firstName: String(c.firstName || "").trim(),
+    region: String(c.region || "").trim(),
+    rating: (Number.isFinite(r) ? Math.round(r) : null),
+    tournamentId: String(c.tournamentId || "").trim(),
+    place: (Number.isFinite(p) ? Math.round(p) : null),
+    points: (Number.isFinite(o) ? Math.round(o*2)/2 : null),
+    openings: { white, black },
+    notes: String(c.notes || ""),
+    updatedAt: c.updatedAt || new Date().toISOString()
+  };
+}
+
+function normTournament(t){
+  return { id: String(t.id || uid()), name: String(t.name || "").trim() };
+}
+
+function findTournament(id){
+  return tournaments.find(t=>t.id===id);
+}
+
+function migrateV1toV3(rawV1){
+  try{ localStorage.setItem(KEY_V1_BACKUP, rawV1); }catch(e){
+    alert("Не удалось создать резервную копию v1. Миграция отменена."); return;
+  }
+  let oldCards;
+  try{ oldCards = JSON.parse(rawV1); if(!Array.isArray(oldCards)) oldCards = []; }
+  catch(e){ alert("База v1 повреждена. Резервная копия сохранена."); return; }
+
+  const tourMap = new Map();
+  oldCards.forEach(c=>{
+    const t = String(c.tournament || "").trim();
+    if(t && !tourMap.has(t)) tourMap.set(t, uid());
+  });
+  const newTournaments = [...tourMap.entries()].map(([name,id])=>({id,name}));
+
+  const newCards = oldCards.map(c=>{
+    const n = normCard(c);
+    const legacy = String(c.opening || "").trim();
+    if(legacy && !n.openings.black.length) n.openings.black = [legacy];
+    const t = String(c.tournament || "").trim();
+    n.tournamentId = t && tourMap.has(t) ? tourMap.get(t) : "";
+    return n;
+  });
+
+  try{ localStorage.setItem(KEY_V3, JSON.stringify({tournaments:newTournaments, cards:newCards})); }
+  catch(e){ alert("Не удалось сохранить v3."); return; }
+  try{ localStorage.removeItem(KEY_V1); localStorage.setItem(KEY_V1+".migrated","1"); }catch(e){}
+}
+
+function migrateV2toV3(rawV2){
+  try{ localStorage.setItem(KEY_V2_BACKUP, rawV2); }catch(e){
+    alert("Не удалось создать резервную копию v2. Миграция отменена."); return;
+  }
+  let oldCards;
+  try{ oldCards = JSON.parse(rawV2); if(!Array.isArray(oldCards)) oldCards = []; }
+  catch(e){ alert("База v2 повреждена. Резервная копия сохранена."); return; }
+
+  const tourMap = new Map();
+  oldCards.forEach(c=>{
+    const t = String(c.tournament || "").trim();
+    if(t && !tourMap.has(t)) tourMap.set(t, uid());
+  });
+  const newTournaments = [...tourMap.entries()].map(([name,id])=>({id,name}));
+
+  const newCards = oldCards.map(c=>{
+    const n = normCard(c);
+    const t = String(c.tournament || "").trim();
+    n.tournamentId = t && tourMap.has(t) ? tourMap.get(t) : "";
+    return n;
+  });
+
+  try{ localStorage.setItem(KEY_V3, JSON.stringify({tournaments:newTournaments, cards:newCards})); }
+  catch(e){ alert("Не удалось сохранить v3."); return; }
+  try{ localStorage.removeItem(KEY_V2); localStorage.setItem(KEY_V2+".migrated","1"); }catch(e){}
+}
+
+function migrate(){
+  const rawV1 = localStorage.getItem(KEY_V1);
+  const rawV2 = localStorage.getItem(KEY_V2);
+  if(rawV1 && !rawV2) migrateV1toV3(rawV1);
+  else if(rawV2) migrateV2toV3(rawV2);
+}
+
+function load(){
+  migrate();
+  try{
+    const raw = localStorage.getItem(KEY_V3);
+    if(raw){
+      const data = JSON.parse(raw);
+      tournaments = Array.isArray(data.tournaments) ? data.tournaments.map(normTournament) : [];
+      cards = Array.isArray(data.cards) ? data.cards.map(normCard) : [];
+    }
+  }catch(e){
+    cards = []; tournaments = [];
+    alert("Не удалось прочитать базу. Резервная копия может быть под ключом " + KEY_V2_BACKUP + " или " + KEY_V1_BACKUP);
+  }
+  try{
+    const savedUi = JSON.parse(localStorage.getItem(KEY_UI) || "{}");
+    if(savedUi.tournament !== undefined) delete savedUi.tournament;
+    Object.assign(ui, savedUi);
+  }catch(e){}
+}
+
+function save(){
+  try{ localStorage.setItem(KEY_V3, JSON.stringify({tournaments, cards})); }
+  catch(e){ alert("Не удалось сохранить. Сделайте экспорт JSON."); }
+}
+function saveUI(){ try{ localStorage.setItem(KEY_UI, JSON.stringify(ui)); }catch(e){} }
+
+function getTournaments(){
+  return [...tournaments].sort((a,b)=>coll.compare(a.name, b.name));
+}
+
+const NO_OPENING = "— дебют не указан —";
+
+function cmp(a,b){
+  const byName = () => coll.compare(fullName(a), fullName(b));
+  const inTournament = Boolean(ui.tournamentId);
+
+  if(inTournament){
+    switch(ui.sort){
+      case "tournament-place": {
+        const ma = a.place, mb = b.place;
+        if(ma === null && mb === null){}
+        else if(ma === null) return 1;
+        else if(mb === null) return -1;
+        else if(ma !== mb) return ma - mb;
+        const pa = a.points, pb = b.points;
+        if(pa === null && pb === null){}
+        else if(pa === null) return 1;
+        else if(pb === null) return -1;
+        else if(pb !== pa) return pb - pa;
+        return byName();
+      }
+      case "tournament-name":
+        return byName();
+      case "tournament-name-desc":
+        return -byName();
+      case "tournament-points":
+      default: {
+        const pa = a.points, pb = b.points;
+        if(pa === null && pb === null){}
+        else if(pa === null) return 1;
+        else if(pb === null) return -1;
+        else if(pb !== pa) return pb - pa;
+        const ma = a.place, mb = b.place;
+        if(ma === null && mb === null){}
+        else if(ma === null) return 1;
+        else if(mb === null) return -1;
+        else if(ma !== mb) return ma - mb;
+        return byName();
+      }
+    }
+  }
+
+  switch(ui.sort){
+    case "name-desc":   return -coll.compare(fullName(a), fullName(b));
+    case "region-asc":  return coll.compare(a.region || "\uffff", b.region || "\uffff") || byName();
+    case "rating-desc":
+    case "rating-asc": {
+      if(a.rating === null && b.rating === null) return byName();
+      if(a.rating === null) return 1;
+      if(b.rating === null) return -1;
+      const d = ui.sort === "rating-desc" ? b.rating - a.rating : a.rating - b.rating;
+      return d || byName();
+    }
+    case "opening-asc": {
+      const ga = firstOpeningGroup(a), gb = firstOpeningGroup(b);
+      return coll.compare(ga, gb) || byName();
+    }
+    case "tournament-asc": {
+      const ta = findTournament(a.tournamentId)?.name || "\uffff";
+      const tb = findTournament(b.tournamentId)?.name || "\uffff";
+      return coll.compare(ta, tb) || byName();
+    }
+    default: return byName();
+  }
+}
+
+function firstOpeningGroup(c){
+  const all = [...c.openings.white, ...c.openings.black].sort(coll.compare);
+  return all[0] || NO_OPENING;
+}
+
+function visible(){
+  const q = ui.q.trim().toLowerCase();
+  return cards.filter(c=>{
+    if(ui.tournamentId && c.tournamentId !== ui.tournamentId) return false;
+    if(!q) return true;
+    const tourName = findTournament(c.tournamentId)?.name || "";
+    const blob = fullName(c) + " " + c.region + " " + tourName + " " +
+                 c.openings.white.join(" ") + " " + c.openings.black.join(" ") +
+                 " " + c.notes + " " + (c.rating ?? "") + " " + (c.points ?? "") + " " + (c.place ?? "");
+    return blob.toLowerCase().includes(q);
+  }).sort(cmp);
+}
+
+function render(){
+  const rows = visible();
+  const list = $("list");
+  let html = "", group = null;
+  const inTournament = Boolean(ui.tournamentId);
+  const groupBy = inTournament ? null : ui.sort;
+
+  for(const c of rows){
+    let g = null;
+    if(groupBy === "region-asc")  g = c.region || "— без региона —";
+    if(groupBy === "opening-asc") g = firstOpeningGroup(c);
+    if(groupBy === "tournament-asc"){
+      const tour = findTournament(c.tournamentId);
+      g = tour ? tour.name : "— без турнира —";
+    }
+
+    if(g !== null && g !== group){
+      group = g;
+      html += '<div class="group-title">' + esc(group) + '</div>';
+    } else if(g === null && group !== null){
+      group = null;
+    }
+
+    const openingsHtml = buildOpeningsHtml(c);
+    const meta = [];
+    if(c.region) meta.push('<span class="meta-item"><b>Регион:</b> ' + esc(c.region) + '</span>');
+    else meta.push('<span class="meta-item empty">регион не указан</span>');
+    const tour = findTournament(c.tournamentId);
+    if(tour) meta.push('<span class="meta-item"><b>Турнир:</b> ' + esc(tour.name) + '</span>');
+    if(c.place !== null) meta.push('<span class="meta-item"><b>Место:</b> ' + c.place + '</span>');
+    if(c.points !== null) meta.push('<span class="meta-item"><b>Очки:</b> ' + c.points + '</span>');
+
+    html += '<article class="card" data-id="' + esc(c.id) + '">'
+      + '<div class="card-head">'
+      + '<span class="card-name">' + esc(fullName(c) || "Без имени") + '</span>'
+      + '<span class="card-rating">' + (c.rating === null ? "—" : c.rating) + '</span>'
+      + '</div>'
+      + '<div class="card-meta">' + meta.join("") + '</div>'
+      + (openingsHtml ? '<div class="card-openings">' + openingsHtml + '</div>' : '')
+      + (c.notes.trim() ? '<div class="card-notes">' + esc(c.notes) + '</div>' : "")
+      + '<div class="card-actions">'
+      + '<button class="btn small" data-act="edit">Изменить</button>'
+      + '<button class="btn small danger" data-act="del">Удалить</button>'
+      + '</div></article>';
+  }
+
+  list.innerHTML = html || '<div class="empty-state">' +
+    (cards.length ? "Ничего не найдено — измените поиск или фильтр." : "База пуста. Нажмите «+ Карточка».") + '</div>';
+
+  $("stat").textContent = "Карточек: " + cards.length +
+    (rows.length !== cards.length ? " · показано: " + rows.length : "");
+
+  fillSelectors();
+}
+
+function buildOpeningsHtml(c){
+  const lines = [];
+  if(c.openings.white.length){
+    lines.push('<div class="opening-line"><span class="opening-label">Белые:</span>'
+      + '<span class="tags">' + c.openings.white.map(t=>'<span class="tag">'+esc(t)+'</span>').join("") + '</span></div>');
+  }
+  if(c.openings.black.length){
+    lines.push('<div class="opening-line"><span class="opening-label">Чёрные:</span>'
+      + '<span class="tags">' + c.openings.black.map(t=>'<span class="tag">'+esc(t)+'</span>').join("") + '</span></div>');
+  }
+  return lines.join("");
+}
+
+function fillSelectors(){
+  const uniq = k => [...new Set(cards.map(c=>c[k]).filter(Boolean))].sort(coll.compare);
+  const regions = uniq("region");
+  $("dlRegions").innerHTML = regions.map(v=>'<option value="'+esc(v)+'">').join("");
+
+  const allOpenings = new Set();
+  cards.forEach(c=>{ c.openings.white.forEach(t=>allOpenings.add(t)); c.openings.black.forEach(t=>allOpenings.add(t)); });
+  $("dlOpenings").innerHTML = [...allOpenings].sort(coll.compare).map(v=>'<option value="'+esc(v)+'">').join("");
+
+  const tours = getTournaments();
+  $("fTournament").innerHTML = '<option value="">Все соперники</option>' +
+    tours.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===ui.tournamentId?" selected":"")+'>'+esc(t.name)+'</option>').join("");
+
+  const sel = $("tournament");
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— без турнира —</option>' +
+    tours.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join("");
+  if(prev && tours.some(t=>t.id===prev)) sel.value = prev;
+
+     const inT = Boolean(ui.tournamentId);
+  if(inT){
+    $("sort").innerHTML =
+      '<option value="tournament-points"'+(ui.sort==="tournament-points"?" selected":"")+'>Очки: высокие → низкие</option>'
+      + '<option value="tournament-place"'+(ui.sort==="tournament-place"?" selected":"")+'>Место: 1 → последнее</option>'
+      + '<option value="tournament-name"'+(ui.sort==="tournament-name"?" selected":"")+'>Алфавит: А → Я</option>'
+      + '<option value="tournament-name-desc"'+(ui.sort==="tournament-name-desc"?" selected":"")+'>Алфавит: Я → А</option>';
+  } else {
+    $("sort").innerHTML =
+      '<option value="name-asc"'+(ui.sort==="name-asc"?" selected":"")+'>Алфавит: А → Я</option>'
+      + '<option value="name-desc"'+(ui.sort==="name-desc"?" selected":"")+'>Алфавит: Я → А</option>'
+      + '<option value="region-asc"'+(ui.sort==="region-asc"?" selected":"")+'>По региону</option>'
+      + '<option value="rating-desc"'+(ui.sort==="rating-desc"?" selected":"")+'>Рейтинг: высокий → низкий</option>'
+      + '<option value="rating-asc"'+(ui.sort==="rating-asc"?" selected":"")+'>Рейтинг: низкий → высокий</option>'
+      + '<option value="opening-asc"'+(ui.sort==="opening-asc"?" selected":"")+'>По дебюту</option>'
+      + '<option value="tournament-asc"'+(ui.sort==="tournament-asc"?" selected":"")+'>По турниру</option>';
+  }
+}
+
+function openEdit(id){
+  editingId = id || null;
+  const c = id ? cards.find(x=>x.id===id) : null;
+  $("editTitle").textContent = c ? "Изменить карточку" : "Новая карточка";
+  $("lastName").value  = c ? c.lastName  : "";
+  $("firstName").value = c ? c.firstName : "";
+  $("region").value    = c ? c.region    : "";
+  $("rating").value    = c && c.rating !== null ? c.rating : "";
+  $("tournament").value= c ? c.tournamentId : "";
+  $("place").value     = c && c.place !== null ? c.place : "";
+  $("points").value    = c && c.points !== null ? c.points : "";
+  $("notes").value     = c ? c.notes     : "";
+  editingWhite = c ? [...c.openings.white] : [];
+  editingBlack = c ? [...c.openings.black] : [];
+  renderTagList("wrapWhite", "inWhite", editingWhite);
+  renderTagList("wrapBlack", "inBlack", editingBlack);
+  $("editModal").hidden = false;
+  $("lastName").focus();
+}
+function closeEdit(){ $("editModal").hidden = true; editingId = null; }
+
+function renderTagList(wrapId, inputId, arr){
+  const wrap = $(wrapId);
+  const input = $(inputId);
+  [...wrap.querySelectorAll(".tag-editable")].forEach(el=>el.remove());
+  arr.forEach((t,i)=>{
+    const el = document.createElement("span");
+    el.className = "tag-editable";
+    el.innerHTML = '<span>'+esc(t)+'</span><button type="button" data-idx="'+i+'" title="Удалить">×</button>';
+    wrap.insertBefore(el, input);
+  });
+}
+function addTag(arr, value){
+  const v = String(value).trim();
+  if(!v) return false;
+  if(arr.includes(v)) return false;
+  arr.push(v);
+  return true;
+}
+function bindTagInput(wrapId, inputId, arrRefGetter){
+  const wrap = $(wrapId), input = $(inputId);
+  const commit = ()=>{
+    const v = input.value.replace(/,$/,"").trim();
+    if(addTag(arrRefGetter(), v)){
+      input.value = "";
+      renderTagList(wrapId, inputId, arrRefGetter());
+    } else if(v){
+      input.value = "";
+    }
+  };
+  input.addEventListener("keydown", e=>{
+    if(e.key === "Enter" || e.key === ","){
+      e.preventDefault();
+      commit();
+    }
+    if(e.key === "Backspace" && !input.value && arrRefGetter().length){
+      arrRefGetter().pop();
+      renderTagList(wrapId, inputId, arrRefGetter());
+    }
+  });
+  input.addEventListener("blur", commit);
+  wrap.addEventListener("click", e=>{
+    const btn = e.target.closest("button[data-idx]");
+    if(btn){
+      const idx = Number(btn.dataset.idx);
+      arrRefGetter().splice(idx,1);
+      renderTagList(wrapId, inputId, arrRefGetter());
+      input.focus();
+    } else {
+      input.focus();
+    }
+  });
+}
+
+$("editForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const data = normCard({
+    id: editingId || uid(),
+    lastName: $("lastName").value, firstName: $("firstName").value,
+    region: $("region").value, rating: $("rating").value,
+    tournamentId: $("tournament").value,
+    place: $("place").value, points: $("points").value,
+    openings: { white: editingWhite, black: editingBlack },
+    notes: $("notes").value,
+    updatedAt: new Date().toISOString()
+  });
+  if(!data.lastName){ alert("Укажите фамилию."); return; }
+  if(data.rating !== null && (data.rating < 0 || data.rating > 4000)){ alert("Рейтинг: от 0 до 4000."); return; }
+  if(data.place !== null && data.place < 1){ alert("Место: от 1."); return; }
+  if(data.points !== null && data.points < 0){ alert("Очки: от 0."); return; }
+  const i = cards.findIndex(c=>c.id===data.id);
+  if(i >= 0) cards[i] = data; else cards.push(data);
+  save(); closeEdit(); render();
+});
+
+$("list").addEventListener("click", e=>{
+  const btn = e.target.closest("button[data-act]"); if(!btn) return;
+  const id = btn.closest(".card").dataset.id;
+  if(btn.dataset.act === "edit") openEdit(id);
+  else{
+    const c = cards.find(x=>x.id===id);
+    if(confirm("Удалить карточку: " + (fullName(c) || "без имени") + "?")){
+      cards = cards.filter(x=>x.id!==id); save(); render();
+    }
+  }
+});
+
+$("btnAdd").onclick = ()=>openEdit(null);
+$("btnCancel").onclick = closeEdit;
+$("btnNewTourFromCard").onclick = ()=>{
+  const name = prompt("Название нового турнира:");
+  if(name && name.trim()){
+    const t = { id: uid(), name: name.trim() };
+    tournaments.push(t);
+    save();
+    fillSelectors();
+    $("tournament").value = t.id;
+  }
+};
+
+$("q").addEventListener("input", e=>{ ui.q = e.target.value; saveUI(); render(); });
+$("fTournament").addEventListener("change", e=>{ ui.tournamentId = e.target.value; saveUI(); render(); });
+$("sort").addEventListener("change", e=>{ ui.sort = e.target.value; saveUI(); render(); });
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape"){ closeEdit(); $("tourModal").hidden = true; $("dataModal").hidden = true; }
+});
+[["editModal",closeEdit],
+ ["tourModal",()=>{$("tourModal").hidden=true;}],
+ ["dataModal",()=>{$("dataModal").hidden=true;}]
+].forEach(([id,close])=>{
+  $(id).addEventListener("mousedown", e=>{ if(e.target === $(id)) close(); });
+});
+
+$("btnTournaments").onclick = ()=>{ renderTourList(); $("tourModal").hidden = false; };
+$("btnTourClose").onclick = ()=>{ $("tourModal").hidden = true; };
+
+function renderTourList(){
+  const tours = getTournaments();
+  const list = $("tourList");
+  if(!tours.length){
+    list.innerHTML = '<div class="tour-empty">Турниров пока нет. Создайте первый ниже.</div>';
+    return;
+  }
+  list.innerHTML = tours.map(t=>
+    '<div class="tour-item" data-id="'+esc(t.id)+'">'
+    + '<input value="'+esc(t.name)+'" autocomplete="off">'
+    + '<button class="btn small" data-act="rename">Применить</button>'
+    + '<button class="btn small danger" data-act="delete">Удалить</button>'
+    + '</div>'
+  ).join("");
+}
+$("tourList").addEventListener("click", e=>{
+  const item = e.target.closest(".tour-item"); if(!item) return;
+  const btn = e.target.closest("button[data-act]"); if(!btn) return;
+  const id = item.dataset.id;
+  const tour = findTournament(id);
+  if(!tour) return;
+  const input = item.querySelector("input");
+
+  if(btn.dataset.act === "rename"){
+    const newName = input.value.trim();
+    if(!newName){ alert("Название не может быть пустым."); return; }
+    if(getTournaments().some(t=>t.id!==id && t.name===newName)){ alert("Такой турнир уже есть."); return; }
+    tour.name = newName;
+    save(); renderTourList(); render();
+  }
+  if(btn.dataset.act === "delete"){
+    if(confirm('Удалить турнир "' + tour.name + '"? Карточки останутся без привязки к турниру.')){
+      tournaments = tournaments.filter(t=>t.id!==id);
+      cards.forEach(c=>{ if(c.tournamentId===id) c.tournamentId = ""; });
+      save(); renderTourList(); render();
+    }
+  }
+});
+$("btnAddTour").onclick = ()=>{
+  const name = $("newTourName").value.trim();
+  if(!name){ alert("Введите название."); return; }
+  if(getTournaments().some(t=>t.name===name)){ alert("Такой турнир уже есть."); return; }
+  tournaments.push({ id: uid(), name });
+  $("newTourName").value = "";
+  save(); renderTourList(); render();
+};
+
+function dump(){
+  return JSON.stringify({app:"opponent-cards", version:3, exportedAt:new Date().toISOString(), tournaments, cards}, null, 2);
+}
+function stamp(){ return new Date().toISOString().slice(0,10); }
+
+$("btnData").onclick = ()=>{ $("ioText").value = dump(); $("dataModal").hidden = false; };
+$("btnDataClose").onclick = ()=>{ $("dataModal").hidden = true; };
+$("btnDownload").onclick = ()=>{
+  const blob = new Blob([dump()], {type:"application/json;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "opponents-" + stamp() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+};
+$("btnCopy").onclick = async ()=>{
+  const t = $("ioText"); t.value = dump();
+  try{ await navigator.clipboard.writeText(t.value); alert("Скопировано."); }
+  catch(e){ t.select(); document.execCommand && document.execCommand("copy"); alert("Выделите текст и скопируйте вручную."); }
+};
+$("btnPickFile").onclick = ()=> $("file").click();
+$("file").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const fr = new FileReader();
+  fr.onload = ()=>{ $("ioText").value = String(fr.result); applyJSON(); };
+  fr.readAsText(f, "utf-8");
+  e.target.value = "";
+});
+$("btnApply").onclick = ()=> applyJSON();
+
+function applyJSON(){
+  let parsed;
+  try{ parsed = JSON.parse($("ioText").value); }
+  catch(err){ alert("Некорректный JSON: " + err.message); return; }
+  const arr = Array.isArray(parsed) ? parsed : parsed && parsed.cards;
+  const importedTournaments = parsed && Array.isArray(parsed.tournaments) ? parsed.tournaments : [];
+  if(!Array.isArray(arr)){ alert("Ожидался массив карточек или объект с полем cards."); return; }
+  const fresh = arr.filter(c=>c && typeof c === "object" && (c.lastName || c.firstName)).map(normCard);
+  const seen = new Set();
+  fresh.forEach(c=>{ if(seen.has(c.id)) c.id = uid(); seen.add(c.id); });
+  if(!fresh.length){ alert("В данных нет ни одной карточки с фамилией/именем — импорт отменён."); return; }
+  if(!confirm("Заменить текущую базу (" + cards.length + " карточек, " + tournaments.length + " турниров) на импортированную (" + fresh.length + " карточек, " + importedTournaments.length + " турниров)?")) return;
+  try{ localStorage.setItem(KEY_V3 + ".bak", JSON.stringify({tournaments, cards})); }catch(e){}
+  tournaments = importedTournaments.map(normTournament);
+  cards = fresh; save(); $("dataModal").hidden = true; render();
+  alert("Импортировано карточек: " + fresh.length + ", турниров: " + tournaments.length);
+}
+
+bindTagInput("wrapWhite", "inWhite", ()=>editingWhite);
+bindTagInput("wrapBlack", "inBlack", ()=>editingBlack);
+
+load();
+$("q").value = ui.q;
+render();
+</script>
+</body>
+</html>
